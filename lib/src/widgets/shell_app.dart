@@ -17,12 +17,11 @@
 import 'package:jappeos_services/jappeos_services.dart';
 import 'package:jdwm/jdwm.dart';
 import 'package:provider/provider.dart';
-import 'package:shadcn_flutter/shadcn_flutter.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' hide ColorScheme;
 import 'package:nested/nested.dart';
 
 import '../keybinds/global_keybind_scope.dart';
 import '../keybinds/global_keybind_service.dart';
-import '../provider/theme_provider.dart';
 
 class ShellApp extends StatelessWidget {
   final List<SingleChildWidget> providers;
@@ -75,7 +74,6 @@ class ShellApp extends StatelessWidget {
       child: MultiProvider(
         providers: [
           ...providers,
-          ListenableProvider<ThemeProvider>(create: (_) => ThemeProvider()),
         ],
         builder: (context, _) => _globalKeybindScope(
           keybinds: keybinds,
@@ -92,9 +90,11 @@ class ShellApp extends StatelessWidget {
                 debugShowCheckedModeBanner: debugShowCheckedModeBanner,
                 theme: theme,
                 darkTheme: darkTheme,
-                themeMode: context.watch<ThemeProvider>().isDark
-                    ? ThemeMode.dark
-                    : ThemeMode.light,
+                themeMode: context
+                    .select<DesktopSettingsService, ColorScheme>(
+                      (v) => v.appearanceColorScheme) == ColorScheme.light
+                        ? ThemeMode.light
+                        : ThemeMode.dark,
                 enableThemeAnimation: enableThemeAnimation,
                 shortcuts: shortcuts,
                 actions: actions,

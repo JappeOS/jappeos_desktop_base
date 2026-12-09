@@ -18,5 +18,4 @@ library;
 
 export 'src/keybinds/global_keybind_scope.dart';
 export 'src/keybinds/global_keybind_service.dart';
-export 'src/provider/theme_provider.dart';
 export 'src/widgets/shell_app.dart';
