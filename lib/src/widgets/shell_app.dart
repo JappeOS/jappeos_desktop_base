@@ -14,6 +14,8 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+import 'dart:async';
+
 import 'package:jappeos_services/jappeos_services.dart';
 import 'package:jdwm/jdwm.dart';
 import 'package:provider/provider.dart';
@@ -23,7 +25,7 @@ import 'package:nested/nested.dart';
 import '../keybinds/global_keybind_scope.dart';
 import '../keybinds/global_keybind_service.dart';
 
-class ShellApp extends StatelessWidget {
+class ShellApp extends StatefulWidget {
   final List<SingleChildWidget> providers;
   final String title;
   final bool debugShowMaterialGrid;
@@ -68,53 +70,88 @@ class ShellApp extends StatelessWidget {
   });
 
   @override
+  State<ShellApp> createState() => _ShellAppState();
+}
+
+class _ShellAppState extends State<ShellApp> {
+  static const int _kInitThemeTimeoutMs = 50;
+  late final Timer _initTimer;
+  bool _initTimerRanOut = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _initTimer = Timer(
+      const Duration(milliseconds: _kInitThemeTimeoutMs),
+      () => setState(() => _initTimerRanOut = true),
+    );
+  }
+
+  @override
+  void dispose() {
+    _initTimer.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final mediaQuery = MediaQuery.of(context);
     return JappeosServiceProvider(
       child: MultiProvider(
         providers: [
-          ...providers,
+          ...widget.providers,
         ],
-        builder: (context, _) => _globalKeybindScope(
-          keybinds: keybinds,
-          child: _wrap(
-            context: context,
-            child: MediaQuery(
-              // TODO: Correctly integrate system text scaling by changing scales of icons and other UI elements with text.
-              data: mediaQuery.copyWith(textScaler: const TextScaler.linear(1.0)),
-              child: ShadcnApp(
-                title: title,
-                debugShowMaterialGrid: debugShowMaterialGrid,
-                showPerformanceOverlay: showPerformanceOverlay,
-                showSemanticsDebugger: showSemanticsDebugger,
-                debugShowCheckedModeBanner: debugShowCheckedModeBanner,
-                theme: theme,
-                darkTheme: darkTheme,
-                themeMode: context
-                    .select<DesktopSettingsService, ColorScheme>(
-                      (v) => v.appearanceColorScheme) == ColorScheme.light
-                        ? ThemeMode.light
-                        : ThemeMode.dark,
-                enableThemeAnimation: enableThemeAnimation,
-                shortcuts: shortcuts,
-                actions: actions,
-                /*builder: builder,
-                home: child,*/
-                home: Scaffold(
-                  backgroundColor: Colors.black,
-                  child: WindowManager(
-                    key: wmKey,
-                    monitors: monitors,
-                    monitorLayoutBuilder: monitorLayoutBuilder,
-                    monitorBuilder: monitorBuilder,
-                    monitorOverlayBuilder: monitorOverlayBuilder,
-                    windowsVisible: !disableWindowManager,
+        builder: (context, _) {
+          final scheme = context.select<DesktopSettingsService, ColorScheme?>(
+            (v) => v.appearanceColorScheme,
+          );
+
+          ThemeMode mode;
+          if (scheme == ColorScheme.light) {
+            mode = ThemeMode.light;
+            _initTimer.cancel();
+          } else if (scheme == ColorScheme.dark) {
+            mode = ThemeMode.dark;
+            _initTimer.cancel();
+          } else {
+            mode = ThemeMode.system;
+          }
+
+          return !_initTimer.isActive || _initTimerRanOut ? _globalKeybindScope(
+            keybinds: widget.keybinds,
+            child: _wrap(
+              context: context,
+              child: MediaQuery(
+                // TODO: Correctly integrate system text scaling by changing scales of icons and other UI elements with text.
+                data: mediaQuery.copyWith(textScaler: const TextScaler.linear(1.0)),
+                child: ShadcnApp(
+                  title: widget.title,
+                  debugShowMaterialGrid: widget.debugShowMaterialGrid,
+                  showPerformanceOverlay: widget.showPerformanceOverlay,
+                  showSemanticsDebugger: widget.showSemanticsDebugger,
+                  debugShowCheckedModeBanner: widget.debugShowCheckedModeBanner,
+                  theme: widget.theme,
+                  darkTheme: widget.darkTheme,
+                  themeMode: mode,
+                  enableThemeAnimation: widget.enableThemeAnimation,
+                  shortcuts: widget.shortcuts,
+                  actions: widget.actions,
+                  home: Scaffold(
+                    backgroundColor: Colors.black,
+                    child: WindowManager(
+                      key: widget.wmKey,
+                      monitors: widget.monitors,
+                      monitorLayoutBuilder: widget.monitorLayoutBuilder,
+                      monitorBuilder: widget.monitorBuilder,
+                      monitorOverlayBuilder: widget.monitorOverlayBuilder,
+                      windowsVisible: !widget.disableWindowManager,
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-        ),
+          ) : SizedBox.shrink();
+        },
       ),
     );
   }
@@ -123,10 +160,10 @@ class ShellApp extends StatelessWidget {
     required BuildContext context,
     required Widget child
   }) {
-    if (wrapBuilder == null) {
+    if (widget.wrapBuilder == null) {
       return child;
     }
-    return wrapBuilder!.call(
+    return widget.wrapBuilder!.call(
       context,
       child,
     );
