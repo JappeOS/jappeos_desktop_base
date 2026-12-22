@@ -138,13 +138,16 @@ class _ShellAppState extends State<ShellApp> {
                   actions: widget.actions,
                   home: Scaffold(
                     backgroundColor: Colors.black,
-                    child: WindowManager(
-                      key: widget.wmKey,
-                      monitors: widget.monitors,
-                      monitorLayoutBuilder: widget.monitorLayoutBuilder,
-                      monitorBuilder: widget.monitorBuilder,
-                      monitorOverlayBuilder: widget.monitorOverlayBuilder,
-                      windowsVisible: !widget.disableWindowManager,
+                    child: SortableLayer(
+                      clipBehavior: Clip.none,
+                      child: WindowManager(
+                        key: widget.wmKey,
+                        monitors: widget.monitors,
+                        monitorLayoutBuilder: widget.monitorLayoutBuilder,
+                        monitorBuilder: widget.monitorBuilder,
+                        monitorOverlayBuilder: widget.monitorOverlayBuilder,
+                        windowsVisible: !widget.disableWindowManager,
+                      ),
                     ),
                   ),
                 ),
